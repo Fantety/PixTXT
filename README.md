@@ -1,7 +1,7 @@
 <h1 align="center">PixTXT Python SDK</h1>
 
 <p align="center">
-  <img src="icon-black.svg" alt="PixTXT Logo" width="220" />
+  <img src="icon-black.png" alt="PixTXT Logo" width="220" />
 </p>
 
 <p align="center">Python SDK for parsing, validating, optimizing, and exporting PixTXT documents.</p>
