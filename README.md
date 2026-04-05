@@ -1,10 +1,12 @@
-<h1 align="center">PixTXT Python SDK</h1>
+<div align="center">
+  <h1>PixTXT Python SDK</h1>
+  <p>
+    <img src="icon-black.svg" alt="PixTXT Logo" width="220" />
+  </p>
+  <p><i>Python SDK for parsing, validating, optimizing, and exporting PixTXT documents.</i></p>
+</div>
 
-<p align="center">
-  <img src="icon-black.png" alt="PixTXT Logo" width="220" />
-</p>
-
-<p align="center">Python SDK for parsing, validating, optimizing, and exporting PixTXT documents.</p>
+---
 
 ## Install
 
