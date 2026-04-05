@@ -147,6 +147,8 @@ def anim_to_gif(doc: PixTXTDocument, anim_id: str, out_path: str | Path) -> None
         "save_all": True,
         "append_images": frames[1:],
         "duration": duration_ms,
+        "disposal": 2,
+        "optimize": False,
     }
     if anim.loop == 1:
         save_kwargs["loop"] = 0

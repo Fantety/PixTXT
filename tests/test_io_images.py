@@ -230,6 +230,26 @@ def test_anim_to_gif_loop_zero_is_not_infinite(tmp_path) -> None:
         assert gif.info.get("loop") != 0
 
 
+def test_anim_to_gif_sets_disposal_to_clear_previous_frame(tmp_path) -> None:
+    doc = PixTXTDocument(
+        palettes=[PaletteDef(name="global", colors={"A": "#FF0000", "B": "#0000FF"})],
+        images=[
+            ImageDef(image_id="f1", width=2, height=1, encoding="rows", payload=["A."]),
+            ImageDef(image_id="f2", width=2, height=1, encoding="rows", payload=[".B"]),
+        ],
+        anims=[AnimDef(anim_id="blink", fps=10, loop=1, frames=["f1", "f2"])],
+    )
+
+    out = tmp_path / "dispose.gif"
+    anim_to_gif(doc, "blink", out)
+
+    with Image.open(out) as gif:
+        gif.seek(0)
+        assert getattr(gif, "disposal_method", 0) == 2
+        gif.seek(1)
+        assert getattr(gif, "disposal_method", 0) == 2
+
+
 def test_to_png_rejects_invalid_palette_hex_color(tmp_path) -> None:
     doc = PixTXTDocument(
         palettes=[PaletteDef(name="global", colors={"A": "#GG0000"})],
