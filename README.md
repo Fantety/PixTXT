@@ -53,35 +53,6 @@ For local development and tests:
 python -m pip install -e .[dev]
 ```
 
-## Release to PyPI
-
-For a full step-by-step guide and troubleshooting, see `docs/pypi-release-guide.md`.
-
-### 1) Configure credentials safely
-
-- Copy `.pypirc.example` to your user home as `%USERPROFILE%\.pypirc`.
-- Replace placeholder tokens with your real API tokens.
-- Keep real token files out of git.
-
-### 2) Release to TestPyPI first
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target test
-```
-
-### 3) Release to production PyPI
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target prod
-```
-
-### 4) Verify installation
-
-```bash
-python -m pip install --upgrade pixtxt
-python -c "import pixtxt; print(pixtxt.__all__)"
-```
-
 ## Quickstart
 
 ```python

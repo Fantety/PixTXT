@@ -53,35 +53,6 @@ python -m pip install -e .
 python -m pip install -e .[dev]
 ```
 
-## 发布到 PyPI
-
-完整步骤与故障排查请查看：`docs/pypi-release-guide.md`。
-
-### 1) 安全配置凭据
-
-- 复制 `.pypirc.example` 到用户目录 `%USERPROFILE%\.pypirc`。
-- 将示例 token 替换为真实 token。
-- 不要把真实 token 提交到仓库。
-
-### 2) 先发布到 TestPyPI
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target test
-```
-
-### 3) 再发布到正式 PyPI
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target prod
-```
-
-### 4) 安装验证
-
-```bash
-python -m pip install --upgrade pixtxt
-python -c "import pixtxt; print(pixtxt.__all__)"
-```
-
 ## 快速开始
 
 ```python
