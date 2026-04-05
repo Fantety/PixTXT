@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pixtxt"
+version = "0.1.0"
+description = "Python SDK for reading and writing PixTXT documents"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pillow>=10.0",
+]
+authors = [
+    { name = "PixTXT Maintainers" },
+]
+license = { text = "MIT" }
+keywords = ["pixel-art", "animation", "sprite-sheet", "llm", "text-format"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Software Development :: Libraries",
+]
+
+[project.urls]
+Homepage = "https://github.com/<your-org>/pixTXT"
+Repository = "https://github.com/<your-org>/pixTXT"
+Issues = "https://github.com/<your-org>/pixTXT/issues"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]

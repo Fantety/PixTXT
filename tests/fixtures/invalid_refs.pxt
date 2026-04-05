@@ -1,0 +1,10 @@
+PixTXT 1
+
+@palette global
+A:#000000
+
+@image hero_0 1x1 rows
+A
+
+@anim walk fps=8 loop=1
+use: hero_0, hero_missing

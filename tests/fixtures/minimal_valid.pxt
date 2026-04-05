@@ -1,0 +1,18 @@
+PixTXT 1
+
+@meta
+title: Minimal
+
+@palette global
+A:#000000
+
+@image dot 1x1 rows
+A
+
+@anim blink fps=8 loop=1
+use: dot
+
+@sheet sprites
+cell:1x1
+grid:1x1
+item: dot at 0,0
