@@ -5,7 +5,9 @@ build/
 dist/
 wheels/
 *.egg-info
-docs/
+docs/*
+!docs/pixtxt-format.md
+!docs/pixtxt-format.zh-CN.md
 
 # Virtual environments
 .venv
