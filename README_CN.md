@@ -12,6 +12,29 @@
 
 ---
 
+## 什么是 PixTXT？
+
+PixTXT 是一种面向像素画的文本格式，强调人类可读、低 token 成本以及稳定的 LLM 生成效果。
+
+- 可读性强：`rows` 编码可直接肉眼查看和编辑。
+- 更省 token：`rle` 编码可压缩重复像素。
+- 结构清晰：支持 `@meta`、`@palette`、`@image`、`@anim`、`@sheet`。
+- 工程友好：适合 git diff、CI 校验与自动化流程。
+
+最小示例：
+
+```txt
+PixTXT 1
+
+@palette global
+A:#111111
+B:#22AAFF
+
+@image dot 2x2 rows
+AB
+B.
+```
+
 ## 文档
 
 - PixTXT 文本格式（English）：`docs/pixtxt-format.md`

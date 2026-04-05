@@ -12,6 +12,29 @@
 
 ---
 
+## What is PixTXT?
+
+PixTXT is a text format for pixel art designed for human readability, low token cost, and reliable LLM generation.
+
+- Readable: `rows` encoding is easy to inspect and edit by eye.
+- Token-efficient: `rle` encoding compresses repeated runs.
+- Structured: supports `@meta`, `@palette`, `@image`, `@anim`, and `@sheet`.
+- Engineering-friendly: works well with git diff, CI validation, and automation.
+
+Minimal example:
+
+```txt
+PixTXT 1
+
+@palette global
+A:#111111
+B:#22AAFF
+
+@image dot 2x2 rows
+AB
+B.
+```
+
 ## Documentation
 
 - PixTXT text format (English): `docs/pixtxt-format.md`
