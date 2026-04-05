@@ -108,6 +108,37 @@ print(f"images={len(doc.images)} issues={len(issues)}")
 4. Dump `.pxt` output.
 5. Export PNG/GIF assets.
 
+## Print PixTXT in Code
+
+Use `dumps(doc)` when you want PixTXT text in memory (for logging, prompting an LLM, or sending over an API).
+
+```python
+from pixtxt import dumps, from_image
+
+doc = from_image("assets/source.png")
+text = dumps(doc)
+print(text)
+```
+
+Use `dump(doc, path)` when you want to save a `.pxt` file.
+
+```python
+from pixtxt import dump, from_image
+
+doc = from_image("assets/source.png")
+dump(doc, "out/source.pxt")
+```
+
+Print optimized PixTXT:
+
+```python
+from pixtxt import dumps, from_image, optimize
+
+doc = from_image("assets/source.png")
+optimized = optimize(doc, mode="token")
+print(dumps(optimized))
+```
+
 ## SDK Guide
 
 ### Core Data Model
@@ -252,6 +283,41 @@ doc = from_image(
 dump(doc, "out/atlas_sheet.pxt")
 ```
 
+Create `@anim` in code (common after sheet slicing):
+
+```python
+from pixtxt import AnimDef, anim_to_gif, dump, from_image
+
+doc = from_image(
+    "assets/run-Sheet.png",
+    cell=(34, 50),
+    grid=(8, 1),
+    sheet_id="actors",
+    naming="rowcol",  # run-Sheet_r0_c0 ... run-Sheet_r0_c7
+)
+
+doc.anims.append(
+    AnimDef(
+        anim_id="walk",
+        fps=12,
+        loop=1,
+        frames=[
+            "run-Sheet_r0_c0",
+            "run-Sheet_r0_c1",
+            "run-Sheet_r0_c2",
+            "run-Sheet_r0_c3",
+            "run-Sheet_r0_c4",
+            "run-Sheet_r0_c5",
+            "run-Sheet_r0_c6",
+            "run-Sheet_r0_c7",
+        ],
+    )
+)
+
+dump(doc, "out/run_sheet_with_anim.pxt")
+anim_to_gif(doc, "walk", "out/walk.gif")
+```
+
 ### Errors
 
 The SDK exposes typed errors:
@@ -261,6 +327,107 @@ The SDK exposes typed errors:
 - `PixTXTValidationError`: validation aggregation category.
 
 For reporting-style checks, prefer `validate(doc)` which returns `list[Issue]`.
+
+## End-to-End Recipes
+
+### A) Static image -> PixTXT -> PNG
+
+```python
+from pixtxt import from_image, dump, load, to_png
+
+doc = from_image("assets/hero.png")
+dump(doc, "out/hero.pxt")
+
+doc2 = load("out/hero.pxt")
+to_png(doc2, doc2.images[0].image_id, "out/hero_roundtrip.png")
+```
+
+### B) Animated GIF -> PixTXT anim -> GIF
+
+```python
+from pixtxt import from_image, dump, anim_to_gif
+
+doc = from_image(
+    "assets/run.gif",
+    frame_mode="all",
+    anim_id="run",
+    use_source_timing=True,
+    frame_fps=12,
+    frame_loop=1,
+)
+
+dump(doc, "out/run_anim.pxt")
+anim_to_gif(doc, "run", "out/run_rebuilt.gif")
+```
+
+### C) Sprite sheet -> Images + Sheet -> Manual Anim -> GIF
+
+```python
+from pixtxt import AnimDef, anim_to_gif, dump, from_image
+
+doc = from_image(
+    "assets/run-Sheet.png",
+    cell=(34, 50),
+    grid=(8, 1),
+    sheet_id="actors",
+    naming="rowcol",
+)
+
+doc.anims.append(
+    AnimDef(
+        anim_id="walk",
+        fps=12,
+        loop=1,
+        frames=[
+            "run-Sheet_r0_c0",
+            "run-Sheet_r0_c1",
+            "run-Sheet_r0_c2",
+            "run-Sheet_r0_c3",
+            "run-Sheet_r0_c4",
+            "run-Sheet_r0_c5",
+            "run-Sheet_r0_c6",
+            "run-Sheet_r0_c7",
+        ],
+    )
+)
+
+dump(doc, "out/run_sheet_with_anim.pxt")
+anim_to_gif(doc, "walk", "out/walk.gif")
+```
+
+## Troubleshooting
+
+### `Animation '<id>' not found`
+
+Reason: your document does not contain a matching `@anim` section.
+
+Fix:
+
+- Inspect available animation IDs:
+
+```python
+print([a.anim_id for a in doc.anims])
+```
+
+- Add `AnimDef(...)` programmatically if needed (see recipe C).
+
+### `image size WxH does not match cell*grid size ...`
+
+Reason: `cell[0] * grid[0] != image_width` or `cell[1] * grid[1] != image_height`.
+
+Fix: adjust `cell` and `grid` so they multiply exactly to source image dimensions.
+
+### TestPyPI install fails with dependency resolution
+
+Use both indexes so dependencies can come from PyPI:
+
+```bash
+uv add --index https://test.pypi.org/simple/ --index https://pypi.org/simple pixtxt
+```
+
+### Upload fails: `filename was previously used`
+
+Bump package version (`pyproject.toml`) and re-build/re-upload.
 
 ## Parse / Validate / Dump
 

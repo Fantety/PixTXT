@@ -108,6 +108,37 @@ print(f"images={len(doc.images)} issues={len(issues)}")
 4. 输出 `.pxt` 文本。
 5. 导出 PNG/GIF 资源。
 
+## 在程序中打印 PixTXT
+
+当你希望在内存中拿到 PixTXT 文本（日志打印、喂给 LLM、通过 API 返回）时，使用 `dumps(doc)`。
+
+```python
+from pixtxt import dumps, from_image
+
+doc = from_image("assets/source.png")
+text = dumps(doc)
+print(text)
+```
+
+当你希望落盘为 `.pxt` 文件时，使用 `dump(doc, path)`。
+
+```python
+from pixtxt import dump, from_image
+
+doc = from_image("assets/source.png")
+dump(doc, "out/source.pxt")
+```
+
+打印优化后的 PixTXT：
+
+```python
+from pixtxt import dumps, from_image, optimize
+
+doc = from_image("assets/source.png")
+optimized = optimize(doc, mode="token")
+print(dumps(optimized))
+```
+
 ## SDK 指南
 
 ### 核心数据模型
@@ -252,6 +283,41 @@ doc = from_image(
 dump(doc, "out/atlas_sheet.pxt")
 ```
 
+通过代码创建 `@anim`（精灵表切分后常用）：
+
+```python
+from pixtxt import from_image, dump, AnimDef, anim_to_gif
+
+doc = from_image(
+    "assets/run-Sheet.png",
+    cell=(34, 50),
+    grid=(8, 1),
+    sheet_id="actors",
+    naming="rowcol",  # run-Sheet_r0_c0 ... run-Sheet_r0_c7
+)
+
+doc.anims.append(
+    AnimDef(
+        anim_id="walk",
+        fps=12,
+        loop=1,  # 1=循环, 0=单次
+        frames=[
+            "run-Sheet_r0_c0",
+            "run-Sheet_r0_c1",
+            "run-Sheet_r0_c2",
+            "run-Sheet_r0_c3",
+            "run-Sheet_r0_c4",
+            "run-Sheet_r0_c5",
+            "run-Sheet_r0_c6",
+            "run-Sheet_r0_c7",
+        ],
+    )
+)
+
+dump(doc, "out/run_sheet_with_anim.pxt")
+anim_to_gif(doc, "walk", "out/walk.gif")
+```
+
 ### 错误类型
 
 - `PixTXTParseError`：解析错误
@@ -259,6 +325,110 @@ dump(doc, "out/atlas_sheet.pxt")
 - `PixTXTValidationError`：校验聚合错误类别
 
 如果希望“收集问题而不是抛异常”，建议使用 `validate(doc)`，返回 `list[Issue]`。
+
+## 端到端示例
+
+### A) 静态图 -> PixTXT -> PNG
+
+```python
+from pixtxt import from_image, dump, load, to_png
+
+doc = from_image("assets/hero.png")
+dump(doc, "out/hero.pxt")
+
+doc2 = load("out/hero.pxt")
+to_png(doc2, doc2.images[0].image_id, "out/hero_roundtrip.png")
+```
+
+### B) 动画 GIF -> PixTXT 动画 -> GIF
+
+```python
+from pixtxt import from_image, dump, anim_to_gif
+
+doc = from_image(
+    "assets/run.gif",
+    frame_mode="all",
+    anim_id="run",
+    use_source_timing=True,
+    frame_fps=12,
+    frame_loop=1,
+)
+
+dump(doc, "out/run_anim.pxt")
+anim_to_gif(doc, "run", "out/run_rebuilt.gif")
+```
+
+### C) 精灵表 -> 多图 + Sheet -> 手动创建 Anim -> GIF
+
+```python
+from pixtxt import from_image, dump, AnimDef, anim_to_gif
+
+doc = from_image(
+    "assets/run-Sheet.png",
+    cell=(34, 50),
+    grid=(8, 1),
+    sheet_id="actors",
+    naming="rowcol",
+)
+
+doc.anims.append(
+    AnimDef(
+        anim_id="walk",
+        fps=12,
+        loop=1,
+        frames=[
+            "run-Sheet_r0_c0",
+            "run-Sheet_r0_c1",
+            "run-Sheet_r0_c2",
+            "run-Sheet_r0_c3",
+            "run-Sheet_r0_c4",
+            "run-Sheet_r0_c5",
+            "run-Sheet_r0_c6",
+            "run-Sheet_r0_c7",
+        ],
+    )
+)
+
+dump(doc, "out/run_sheet_with_anim.pxt")
+anim_to_gif(doc, "walk", "out/walk.gif")
+```
+
+## 常见问题排查
+
+### `Animation '<id>' not found`
+
+原因：文档里没有对应 `@anim`。
+
+修复：
+
+- 先查看当前动画 ID：
+
+```python
+print([a.anim_id for a in doc.anims])
+```
+
+- 如无动画，按上面的示例 C 手动添加 `AnimDef(...)`。
+
+### `image size WxH does not match cell*grid size ...`
+
+原因：`cell` 与 `grid` 的乘积与原图尺寸不一致。
+
+修复：确保：
+
+- `cell_w * grid_w == image_width`
+- `cell_h * grid_h == image_height`
+
+### TestPyPI 安装解析失败
+
+使用双索引安装（主包走 TestPyPI，依赖可回退 PyPI）：
+
+```bash
+uv add --index https://test.pypi.org/simple/ --index https://pypi.org/simple pixtxt
+```
+
+### 上传报错：`filename was previously used`
+
+提升版本号（`pyproject.toml`），重新 build + upload。
 
 ## Parse / Validate / Dump 示例
 
