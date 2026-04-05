@@ -4,14 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pixtxt"
-version = "0.1.1"
+version = "0.1.4"
 description = "Python SDK for reading and writing PixTXT documents"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "build>=1.4.2",
     "pillow>=10.0",
-    "twine>=6.2.0",
 ]
 authors = [
     { name = "PixTXT Maintainers" },
@@ -34,7 +32,9 @@ Issues = "https://github.com/Fantety/PixTXT/issues"
 
 [project.optional-dependencies]
 dev = [
+    "build>=1.4.2",
     "pytest>=8.0",
+    "twine>=6.2.0",
 ]
 
 [tool.setuptools]

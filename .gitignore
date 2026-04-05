@@ -13,3 +13,4 @@ docs/*
 .venv
 .worktrees/
 .pytest_cache/
+uv.lock
