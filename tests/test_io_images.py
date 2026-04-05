@@ -37,6 +37,101 @@ def test_from_image_builds_deterministic_doc_from_fixture() -> None:
     assert "." in "".join(doc1.images[0].payload)
 
 
+def test_from_image_supports_animated_gif_frames_as_anim(tmp_path) -> None:
+    gif_path = tmp_path / "blink.gif"
+    frame1 = Image.new("RGBA", (2, 1), (255, 0, 0, 255))
+    frame2 = Image.new("RGBA", (2, 1), (0, 0, 255, 255))
+    frame1.save(gif_path, format="GIF", save_all=True, append_images=[frame2], duration=80, loop=0)
+
+    doc = from_image(gif_path, frame_mode="all", anim_id="blink", frame_fps=12, frame_loop=1)
+
+    assert len(doc.images) == 2
+    assert doc.images[0].image_id == "blink_0"
+    assert doc.images[1].image_id == "blink_1"
+    assert len(doc.anims) == 1
+    assert doc.anims[0].anim_id == "blink"
+    assert doc.anims[0].frames == ["blink_0", "blink_1"]
+
+
+def test_from_image_supports_sheet_grid_slicing(tmp_path) -> None:
+    sheet = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
+    sheet.putpixel((0, 0), (255, 0, 0, 255))
+    sheet.putpixel((2, 0), (0, 255, 0, 255))
+    sheet.putpixel((0, 1), (0, 0, 255, 255))
+    sheet.putpixel((2, 1), (255, 255, 0, 255))
+    sheet_path = tmp_path / "atlas.png"
+    sheet.save(sheet_path, format="PNG")
+
+    doc = from_image(sheet_path, cell=(2, 1), grid=(2, 2), sheet_id="atlas")
+
+    assert len(doc.images) == 4
+    assert len(doc.sheets) == 1
+    assert doc.sheets[0].sheet_id == "atlas"
+    assert doc.sheets[0].cell_width == 2
+    assert doc.sheets[0].cell_height == 1
+    assert doc.sheets[0].grid_width == 2
+    assert doc.sheets[0].grid_height == 2
+    assert len(doc.sheets[0].items) == 4
+    assert doc.sheets[0].items[0].x == 0 and doc.sheets[0].items[0].y == 0
+    assert doc.sheets[0].items[1].x == 1 and doc.sheets[0].items[1].y == 0
+    assert doc.sheets[0].items[2].x == 0 and doc.sheets[0].items[2].y == 1
+    assert doc.sheets[0].items[3].x == 1 and doc.sheets[0].items[3].y == 1
+
+
+def test_from_image_sheet_grid_supports_index_naming(tmp_path) -> None:
+    sheet = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
+    sheet_path = tmp_path / "atlas.png"
+    sheet.save(sheet_path, format="PNG")
+
+    doc = from_image(sheet_path, cell=(2, 1), grid=(2, 2), naming="index")
+
+    assert [img.image_id for img in doc.images] == ["atlas_0", "atlas_1", "atlas_2", "atlas_3"]
+
+
+def test_from_image_sheet_grid_supports_rowcol_naming(tmp_path) -> None:
+    sheet = Image.new("RGBA", (4, 2), (0, 0, 0, 0))
+    sheet_path = tmp_path / "atlas.png"
+    sheet.save(sheet_path, format="PNG")
+
+    doc = from_image(sheet_path, cell=(2, 1), grid=(2, 2), naming="rowcol")
+
+    assert [img.image_id for img in doc.images] == [
+        "atlas_r0_c0",
+        "atlas_r0_c1",
+        "atlas_r1_c0",
+        "atlas_r1_c1",
+    ]
+
+
+def test_from_image_sheet_requires_cell_grid_match_size(tmp_path) -> None:
+    path = tmp_path / "x.png"
+    Image.new("RGBA", (3, 3), (255, 0, 0, 255)).save(path, format="PNG")
+
+    with pytest.raises(ValueError, match="does not match"):
+        from_image(path, cell=(2, 2), grid=(2, 2))
+
+
+def test_from_image_rejects_invalid_naming_mode(tmp_path) -> None:
+    path = tmp_path / "x.png"
+    Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(path, format="PNG")
+
+    with pytest.raises(ValueError, match="naming"):
+        from_image(path, naming="bad")
+
+
+def test_from_image_animated_uses_source_timing_for_fps(tmp_path) -> None:
+    gif_path = tmp_path / "timed.gif"
+    frame1 = Image.new("RGBA", (2, 1), (255, 0, 0, 255))
+    frame2 = Image.new("RGBA", (2, 1), (0, 0, 255, 255))
+    # 100ms per frame -> approx 10 fps
+    frame1.save(gif_path, format="GIF", save_all=True, append_images=[frame2], duration=100, loop=0)
+
+    doc = from_image(gif_path, frame_mode="all", use_source_timing=True)
+
+    assert len(doc.anims) == 1
+    assert doc.anims[0].fps == 10
+
+
 def test_to_png_maps_dot_to_transparency_and_validates_doc(tmp_path) -> None:
     doc = PixTXTDocument(
         palettes=[PaletteDef(name="global", colors={"A": "#FF0000"})],

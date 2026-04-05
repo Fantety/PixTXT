@@ -1,0 +1,328 @@
+<div align="center">
+  <h1>PixTXT Python SDK</h1>
+  <p>
+    <img src="icon-black.svg" alt="PixTXT Logo" width="220" />
+  </p>
+  <p><i>用于解析、校验、优化与导出 PixTXT 像素文本的 Python SDK。</i></p>
+  <p>
+    <a href="README_CN.md">🇨🇳 中文</a> |
+    <a href="README.md">🇺🇸 English</a>
+  </p>
+</div>
+
+---
+
+## 文档
+
+- PixTXT 文本格式（English）：`docs/pixtxt-format.md`
+- PixTXT 文本格式（中文）：`docs/pixtxt-format.zh-CN.md`
+- PyPI 发布指南：`docs/pypi-release-guide.md`
+
+## 安装
+
+```bash
+python -m pip install -e .
+```
+
+本地开发与测试依赖：
+
+```bash
+python -m pip install -e .[dev]
+```
+
+## 发布到 PyPI
+
+完整步骤与故障排查请查看：`docs/pypi-release-guide.md`。
+
+### 1) 安全配置凭据
+
+- 复制 `.pypirc.example` 到用户目录 `%USERPROFILE%\.pypirc`。
+- 将示例 token 替换为真实 token。
+- 不要把真实 token 提交到仓库。
+
+### 2) 先发布到 TestPyPI
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target test
+```
+
+### 3) 再发布到正式 PyPI
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\release.ps1 -Target prod
+```
+
+### 4) 安装验证
+
+```bash
+python -m pip install --upgrade pixtxt
+python -c "import pixtxt; print(pixtxt.__all__)"
+```
+
+## 快速开始
+
+```python
+from pixtxt import loads, validate
+
+doc = loads("""PixTXT 1
+
+@palette global
+A:#111111
+
+@image dot 1x1 rows
+A
+""")
+issues = validate(doc)
+
+print(f"images={len(doc.images)} issues={len(issues)}")
+```
+
+## 典型工作流
+
+1. 解析或加载 PixTXT。
+2. 执行语义校验。
+3. 视需要执行 `rows/rle` 优化。
+4. 输出 `.pxt` 文本。
+5. 导出 PNG/GIF 资源。
+
+## SDK 指南
+
+### 核心数据模型
+
+`pixtxt.models` 的核心对象：
+
+- `PixTXTDocument`
+  - `meta: dict[str, str]`
+  - `palettes: list[PaletteDef]`
+  - `images: list[ImageDef]`
+  - `anims: list[AnimDef]`
+  - `sheets: list[SheetDef]`
+  - `extensions: list[tuple[str, list[str]]]`
+- `PaletteDef(name, colors)`
+- `ImageDef(image_id, width, height, encoding, payload, pixels, palette_name)`
+- `AnimDef(anim_id, fps, loop, frames)`
+- `SheetDef(sheet_id, cell_width, cell_height, grid_width, grid_height, items)`
+- `SheetItem(image_id, x, y)`
+
+其中 `ImageDef.pixels` 是内部标准像素矩阵表示。
+
+### 解析与校验
+
+```python
+from pixtxt import loads, validate
+
+text = """PixTXT 1
+@palette global
+A:#000000
+@image dot 1x1 rows
+A
+"""
+
+doc = loads(text, strict=False)
+issues = validate(doc, strict=False)
+
+if issues:
+    for issue in issues:
+        print(issue.code, issue.location, issue.message)
+```
+
+严格模式说明：
+
+- `loads(..., strict=True)`：拒绝未知 section 与未知 `@meta` 键。
+- `validate(..., strict=True)`：输出严格规则相关 issue。
+
+### 文件读写
+
+```python
+from pixtxt import load, dump
+
+doc = load("assets/hero.pxt", strict=False)
+dump(doc, "out/hero_copy.pxt", encoding_preference="auto")
+```
+
+`encoding_preference`：
+
+- `"auto"`：按图像当前编码偏好输出
+- `"rows"`：强制 rows
+- `"rle"`：强制 rle
+
+### Token 优化
+
+```python
+from pixtxt import load, optimize, dump
+
+doc = load("assets/anim.pxt")
+optimized = optimize(doc, mode="token")
+dump(optimized, "out/anim_optimized.pxt")
+```
+
+优化后保证像素矩阵语义等价。
+
+### 渲染与导出
+
+单图导出 PNG：
+
+```python
+from pixtxt import load, to_png
+
+doc = load("assets/hero.pxt")
+to_png(doc, "hero_idle", "out/hero_idle.png")
+```
+
+精灵表导出 PNG：
+
+```python
+from pixtxt import load, sheet_to_png
+
+doc = load("assets/hero.pxt")
+sheet_to_png(doc, "atlas", "out/atlas.png")
+```
+
+动画导出 GIF：
+
+```python
+from pixtxt import load, anim_to_gif
+
+doc = load("assets/hero.pxt")
+anim_to_gif(doc, "walk", "out/walk.gif")
+```
+
+### 图片导入 PixTXT
+
+导入静态图：
+
+```python
+from pixtxt import from_image, dump
+
+doc = from_image("assets/source.png", palette_mode="global")
+dump(doc, "out/source.pxt")
+```
+
+导入动画 GIF/APNG（多帧并自动生成 `@anim`）：
+
+```python
+from pixtxt import from_image, dump
+
+doc = from_image(
+    "assets/blink.gif",
+    frame_mode="all",
+    anim_id="blink",
+    frame_fps=12,  # 源帧时序不可用时回退
+    frame_loop=1,
+    use_source_timing=True,
+)
+dump(doc, "out/blink_anim.pxt")
+```
+
+精灵表切分导入（网格 -> 多图 + `@sheet`）：
+
+```python
+from pixtxt import from_image, dump
+
+doc = from_image(
+    "assets/atlas.png",
+    cell=(16, 16),
+    grid=(8, 4),
+    sheet_id="actors",
+    naming="rowcol",  # 或 "index"
+)
+dump(doc, "out/atlas_sheet.pxt")
+```
+
+### 错误类型
+
+- `PixTXTParseError`：解析错误
+- `PixTXTSemanticError`：语义一致性错误
+- `PixTXTValidationError`：校验聚合错误类别
+
+如果希望“收集问题而不是抛异常”，建议使用 `validate(doc)`，返回 `list[Issue]`。
+
+## Parse / Validate / Dump 示例
+
+```python
+from pathlib import Path
+
+from pixtxt import dump, dumps, loads, validate
+
+text = """PixTXT 1
+
+@meta
+title: Demo
+
+@palette global
+A:#111111
+B:#22AAFF
+
+@image hero 2x2 rows
+AB
+B.
+"""
+
+doc = loads(text)
+issues = validate(doc, strict=True)
+assert issues == []
+
+serialized = dumps(doc)
+Path("out").mkdir(parents=True, exist_ok=True)
+dump(doc, "out/demo.pxt", encoding_preference="auto")
+
+print(serialized.splitlines()[0])  # PixTXT 1
+```
+
+## PNG / GIF 导出示例
+
+```python
+from pathlib import Path
+
+from pixtxt import anim_to_gif, loads, sheet_to_png, to_png
+
+doc = loads("""PixTXT 1
+
+@palette global
+A:#111111
+B:#22AAFF
+
+@image hero_idle 2x2 rows
+AB
+B.
+
+@image hero_blink 2x2 rows
+BA
+.A
+
+@anim blink fps=8 loop=1
+use: hero_idle, hero_blink
+
+@sheet atlas
+cell:2x2
+grid:2x1
+item: hero_idle at 0,0
+item: hero_blink at 1,0
+""")
+
+Path("out").mkdir(parents=True, exist_ok=True)
+to_png(doc, "hero_idle", "out/hero_idle.png")
+sheet_to_png(doc, "atlas", "out/atlas.png")
+anim_to_gif(doc, "blink", "out/blink.gif")
+```
+
+## 严格模式说明
+
+- `loads(..., strict=True)` 会拒绝未知 section 与未知 `@meta` 键。
+- `validate(..., strict=True)` 会输出 `META_UNKNOWN_KEY` 等严格规则 issue。
+- 非严格模式下，未知 section 会保留在 `doc.extensions`。
+
+## API 签名
+
+| 函数 | 签名 |
+| --- | --- |
+| `load` | `load(path: str | pathlib.Path, strict: bool = False) -> PixTXTDocument` |
+| `loads` | `loads(text: str, strict: bool = False) -> PixTXTDocument` |
+| `dump` | `dump(doc: PixTXTDocument, path: str | pathlib.Path, encoding_preference: str = "auto") -> None` |
+| `dumps` | `dumps(doc: PixTXTDocument, encoding_preference: str = "auto") -> str` |
+| `validate` | `validate(doc: PixTXTDocument, strict: bool = False) -> list[Issue]` |
+| `optimize` | `optimize(doc: PixTXTDocument, mode: str = "token") -> PixTXTDocument` |
+| `from_image` | `from_image(path, palette_mode="global", frame_mode="first", cell=None, grid=None, sheet_id=None, anim_id=None, frame_fps=8, frame_loop=1, naming="index", use_source_timing=False) -> PixTXTDocument` |
+| `to_png` | `to_png(doc: PixTXTDocument, image_id: str, out_path: str | pathlib.Path) -> None` |
+| `sheet_to_png` | `sheet_to_png(doc: PixTXTDocument, sheet_id: str, out_path: str | pathlib.Path) -> None` |
+| `anim_to_gif` | `anim_to_gif(doc: PixTXTDocument, anim_id: str, out_path: str | pathlib.Path) -> None` |

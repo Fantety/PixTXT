@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from pixtxt import anim_to_gif, dump, dumps, loads, sheet_to_png, to_png, validate
+from pixtxt import anim_to_gif, dump, dumps, from_image, loads, sheet_to_png, to_png, validate
 
 
 def test_readme_quickstart_example() -> None:
@@ -108,3 +108,26 @@ def test_main_demo_runs_and_prints_summary() -> None:
     assert "PixTXT demo summary" in out
     assert "images:" in out
     assert "validation issues:" in out
+
+
+def test_readme_from_image_extended_examples(tmp_path: Path) -> None:
+    static_src = tmp_path / "source.png"
+    Image.new("RGBA", (2, 2), (255, 0, 0, 255)).save(static_src, format="PNG")
+
+    static_doc = from_image(static_src, palette_mode="global")
+    assert len(static_doc.images) == 1
+
+    gif_src = tmp_path / "blink.gif"
+    f1 = Image.new("RGBA", (2, 1), (255, 0, 0, 255))
+    f2 = Image.new("RGBA", (2, 1), (0, 0, 255, 255))
+    f1.save(gif_src, format="GIF", save_all=True, append_images=[f2], duration=80, loop=0)
+
+    anim_doc = from_image(gif_src, frame_mode="all", anim_id="blink", frame_fps=12, frame_loop=1)
+    assert len(anim_doc.images) == 2
+    assert len(anim_doc.anims) == 1
+
+    atlas_src = tmp_path / "atlas.png"
+    Image.new("RGBA", (4, 2), (0, 0, 0, 0)).save(atlas_src, format="PNG")
+    sheet_doc = from_image(atlas_src, cell=(2, 1), grid=(2, 2), sheet_id="actors")
+    assert len(sheet_doc.images) == 4
+    assert len(sheet_doc.sheets) == 1
